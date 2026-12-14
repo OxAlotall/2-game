@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backyard Squirrel Rush</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1f2d1a;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    color: #fff;
+    padding: 10px;
+  }
+  h1 { margin-bottom: 8px; color: #ffd36b; }
+  #gameWrap {
+    position: relative;
+    width: 480px;
+    max-width: 95vw;
+  }
+  canvas {
+    background: #6ab04c;
+    display: block;
+    border: 4px solid #2d4a1f;
+    border-radius: 10px;
+  }
+  #hud {
+    display: flex;
+    justify-content: space-between;
+    width: 480px;
+    max-width: 95vw;
+    margin-bottom: 6px;
+    font-weight: bold;
+    text-shadow: 1px 1px 2px #000;
+  }
+  #topButtons {
+    width: 480px;
+    max-width: 95vw;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  #topButtons button {
+    background: #3c5433;
+    color: #fff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  #missions {
+    width: 480px;
+    max-width: 95vw;
+    background: #2b3d24;
+    padding: 10px;
+    border-radius: 10px;
+    margin-top: 8px;
+  }
+  #missions h3 {
+    color: #ffd36b;
+    margin-bottom: 6px;
+  }
+  .mission {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+    font-size: 14px;
+  }
+  .mission button {
+    background: #ffb142;
+    border: none;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #222;
+  }
+  .mission button:disabled {
+    background: #666;
+    color: #ddd;
+    cursor: not-allowed;
+  }
+  #controls {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, 60px);
+    grid-template-rows: repeat(2, 55px);
+    gap: 8px;
+    justify-content: center;
+  }
+  #controls button {
+    background: #ffb142;
+    border: none;
+    border-radius: 10px;
+    font-size: 22px;
+    font-weight: bold;
+    color: #222;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  #up { grid-column: 2; grid-row: 1; }
+  #left { grid-column: 1; grid-row: 2; }
+  #down { grid-column: 2; grid-row: 2; }
+  #right { grid-column: 3; grid-row: 2; }
+  #shop {
+    margin-top: 10px;
+    width: 480px;
+    max-width: 95vw;
+    background: #2b3d24;
+    padding: 12px;
+    border-radius: 10px;
+    display: none;
+  }
+  #shop h2 { color: #ffd36b; margin-bottom: 8px; }
+  .upgrade {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid #3c5433;
+  }
+  button.buy {
+    background: #ffb142;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #222;
+  }
+  button:disabled {
+    background: #777;
+    color: #ddd;
+    cursor: not-allowed;
+  }
+  #message {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.8);
+    padding: 16px;
+    border-radius: 10px;
+    text-align: center;
+    display: none;
+    min-width: 240px;
+  }
+  #message button {
+    margin-top: 10px;
+    padding: 8px 14px;
+  }
+  .hint {
+    margin-top: 6px;
+    font-size: 13px;
+    color: #ddd;
+  }
+</style>
+</head>
+<body>
+
+<h1>🐿️ Backyard Squirrel Rush</h1>
+
+<div id="hud">
+  <div>Acorns: <span id="acorns">0</span></div>
+  <div>Stash: <span id="stash">0</span></div>
+  <div>Best: <span id="best">0</span></div>
+</div>
+
+<div id="topButtons">
+  <button id="pauseBtn">Pause</button>
+  <button id="soundBtn">Sound: On</button>
+</div>
+
+<div id="gameWrap">
+  <canvas id="game" width="480" height="600"></canvas>
+  <div id="message">
+    <h2 id="msgTitle">Backyard Squirrel Rush</h2>
+    <p id="msgText">Grab acorns, dodge cats and lawnmowers!</p>
+    <br>
+    <button id="mainBtn">Start Game</button>
+  </div>
+</div>
+
+<div id="missions">
+  <h3>Daily Missions</h3>
+  <div class="mission">
+    <div id="mission1Text">Collect 30 acorns</div>
+    <div>
+      <span id="mission1Progress">0/30</span>
+      <button id="claim1" disabled>Claim</button>
+    </div>
+  </div>
+  <div class="mission">
+    <div id="mission2Text">Survive 60 seconds</div>
+    <div>
+      <span id="mission2Progress">0/60</span>
+      <button id="claim2" disabled>Claim</button>
+    </div>
+  </div>
+  <div class="mission">
+    <div id="mission3Text">Earn 40 acorns today</div>
+    <div>
+      <span id="mission3Progress">0/40</span>
+      <button id="claim3" disabled>Claim</button>
+    </div>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="up">▲</button>
+  <button id="left">◀</button>
+  <button id="down">▼</button>
+  <button id="right">▶</button>
+</div>
+
+<div class="hint">Keyboard: WASD / Arrow Keys | P = Pause</div>
+
+<div id="shop">
+  <h2>Upgrade Shop</h2>
+  <div class="upgrade">
+    <div>Speed Lvl: <span id="speedLvl">0</span></div>
+    <button class="buy" id="buySpeed">Cost: 10</button>
+  </div>
+  <div class="upgrade">
+    <div>Magnet Lvl: <span id="magnetLvl">0</span></div>
+    <button class="buy" id="buyMagnet">Cost: 15</button>
+  </div>
+  <div class="upgrade">
+    <div>Extra Life Lvl: <span id="lifeLvl">0</span></div>
+    <button class="buy" id="buyLife">Cost: 25</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const W = canvas.width;
+const H = canvas.height;
+
+let squirrel, acorns, obstacles;
+let runAcorns = 0;
+let runTime = 0;
+let stash = Number(localStorage.getItem("squirrelStash")) || 0;
+let best = Number(localStorage.getItem("squirrelBest")) || 0;
+let upgrades = { speed: 0, magnet: 0, life: 0 };
+let gameRunning = false;
+let paused = false;
+let soundOn = true;
+let spawnTimer = 0;
+
+const today = new Date().toDateString();
+const savedDay = localStorage.getItem("squirrelMissionDay");
+
+let missions = {
+  collectTotal: Number(localStorage.getItem("missionCollect")) || 0,
+  surviveBest: Number(localStorage.getItem("missionSurvive")) || 0,
+  earnTotal: Number(localStorage.getItem("missionEarn")) || 0,
+  claimed: JSON.parse(localStorage.getItem("missionClaimed")) || [false, false, false]
+};
+
+if (savedDay !== today) {
+  missions.collectTotal = 0;
+  missions.surviveBest = 0;
+  missions.earnTotal = 0;
+  missions.claimed = [false, false, false];
+
+  localStorage.setItem("squirrelMissionDay", today);
+  localStorage.setItem("missionCollect", 0);
+  localStorage.setItem("missionSurvive", 0);
+  localStorage.setItem("missionEarn", 0);
+  localStorage.setItem("missionClaimed", JSON.stringify(missions.claimed));
+}
+
+const keys = {
+  ArrowUp: false,
+  ArrowDown: false,
+  ArrowLeft: false,
+  ArrowRight: false,
+  w: false,
+  a: false,
+  s: false,
+  d: false
+};
+
+let audioCtx = null;
+
+function playTone(freq, duration = 0.08, type = "square") {
+  if (!soundOn) return;
+
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.value = 0.08;
+
+  osc.connect(osc);
+  gain.connect(audioCtx.destination);
+
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function soundAcorn() { playTone(880, 0.07, "square"); }
+function soundHit() { playTone(160, 0.18, "sawtooth"); }
+function soundBuy() {
+  playTone(660, 0.08, "triangle");
+  setTimeout(() => playTone(990, 0.1, "triangle"), 90);
+}
+function soundMission() {
+  playTone(740, 0.1, "triangle");
+  setTimeout(() => playTone(1100, 0.15, "triangle"), 120);
+}
+function soundGameOver() {
+  playTone(220, 0.15, "sawtooth");
+  setTimeout(() => playTone(140, 0.25, "sawtooth"), 160);
+}
+
+document.addEventListener("keydown", e => {
+  if (keys.hasOwnProperty(e.key)) {
+    keys[e.key] = true;
+    e.preventDefault();
+  }
+  if (e.key === "p" || e.key === "P") togglePause();
+});
+
+document.addEventListener("keyup", e => {
+  if (keys.hasOwnProperty(e.key)) {
+    keys[e.key] = false;
+    e.preventDefault();
+  }
+});
+
+function bindHold(id, key) {
+  const el = document.getElementById(id);
+
+  const press = e => {
+    e.preventDefault();
+    keys[key] = true;
+  };
+  const release = e => {
+    e.preventDefault();
+    keys[key] = false;
+  };
+
+  el.addEventListener("touchstart", press);
+  el.addEventListener("touchend", release);
+  el.addEventListener("touchcancel", release);
+  el.addEventListener("mousedown", press);
+  el.addEventListener("mouseup", release);
+  el.addEventListener("mouseleave", release);
+}
+
+bindHold("up", "ArrowUp");
+bindHold("down", "ArrowDown");
+bindHold("left", "ArrowLeft");
+bindHold("right", "ArrowRight");
+
+document.getElementById("pauseBtn").addEventListener("click", togglePause);
+
+document.getElementById("soundBtn").addEventListener("click", () => {
+  soundOn = !soundOn;
+  document.getElementById("soundBtn").textContent =
+    "Sound: " + (soundOn ? "On" : "Off");
+});
+
+document.getElementById("mainBtn").addEventListener("click", () => {
+  if (!gameRunning) startGame();
+  else if (paused) togglePause();
+});
+
+document.getElementById("buySpeed").addEventListener("click", () => buyUpgrade("speed"));
+document.getElementById("buyMagnet").addEventListener("click", () => buyUpgrade("magnet"));
+document.getElementById("buyLife").addEventListener("click", () => buyUpgrade("life"));
+
+document.getElementById("claim1").addEventListener("click", () => claimMission(0));
+document.getElementById("claim2").addEventListener("click", () => claimMission(1));
+document.getElementById("claim3").addEventListener("click", () => claimMission(2));
+
+function resetGame() {
+  squirrel = {
+    x: W / 2,
+    y: H - 80,
+    size: 28,
+    speed: 4 + upgrades.speed * 0.7,
+    lives: 1 + upgrades.life,
+    magnetRange: 40 + upgrades.magnet * 25
+  };
+
+  acorns = [];
+  obstacles = [];
+  runAcorns = 0;
+  runTime = 0;
+  spawnTimer = 0;
+  paused = false;
+}
+
+function startGame() {
+  resetGame();
+  gameRunning = true;
+
+  document.getElementById("message").style.display = "none";
+  document.getElementById("shop").style.display = "none";
+  document.getElementById("pauseBtn").textContent = "Pause";
+
+  updateHUD();
+  updateMissions();
+  loop();
+}
+
+function togglePause() {
+  if (!gameRunning) return;
+
+  paused = !paused;
+
+  if (paused) {
+    document.getElementById("pauseBtn").textContent = "Resume";
+    document.getElementById("msgTitle").textContent = "Paused";
+    document.getElementById("msgText").textContent = "Take a breather.";
+    document.getElementById("mainBtn").textContent = "Resume";
+    document.getElementById("message").style.display = "block";
+  } else {
+    document.getElementById("pauseBtn").textContent = "Pause";
+    document.getElementById("message").style.display = "none";
+    loop();
+  }
+}
+
+function spawnAcorn() {
+  acorns.push({
+    x: Math.random() * (W - 30) + 15,
+    y: -20,
+    size: 16
+  });
+}
+
+function spawnObstacle() {
+  const type = Math.random() < 0.5 ? "cat" : "mower";
+  obstacles.push({
+    x: Math.random() * (W - 40) + 20,
+    y: -30,
+    size: type === "cat" ? 34 : 40,
+    speed: 2.5 + Math.random() * 1.5,
+    type
+  });
+}
+
+function update() {
+  if (keys.ArrowLeft || keys.a) squirrel.x -= squirrel.speed;
+  if (keys.ArrowRight || keys.d) squirrel.x += squirrel.speed;
+  if (keys.ArrowUp || keys.w) squirrel.y -= squirrel.speed;
+  if (keys.ArrowDown || keys.s) squirrel.y += squirrel.speed;
+
+  squirrel.x = Math.max(squirrel.size, Math.min(W - squirrel.size, squirrel.x));
+  squirrel.y = Math.max(squirrel.size, Math.min(H - squirrel.size, squirrel.y));
+
+  spawnTimer++;
+
+  if (spawnTimer % 60 === 0) {
+    runTime++;
+    missions.surviveBest = Math.max(missions.surviveBest, runTime);
+    saveMissions();
+    updateMissions();
+  }
+
+  if (spawnTimer % 45 === 0) spawnAcorn();
+  if (spawnTimer % 70 === 0) spawnObstacle();
+
+  for (let i = acorns.length - 1; i >= 0; i--) {
+    const a = acorns[i];
+    a.y += 2.5;
+
+    const dx = squirrel.x - a.x;
+    const dy = squirrel.y - a.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    if (dist < squirrel.magnetRange) {
+      a.x += dx * 0.15;
+      a.y += dy * 0.15;
+    }
+
+    if (dist < squirrel.size + a.size) {
+      runAcorns++;
+      missions.collectTotal++;
+      acorns.splice(i, 1);
+      soundAcorn();
+      updateHUD();
+      updateMissions();
+      saveMissions();
+      continue;
+    }
+
+    if (a.y > H + 20) acorns.splice(i, 1);
+  }
+
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const o = obstacles[i];
+    o.y += o.speed;
+
+    const dx = squirrel.x - o.x;
+    const dy = squirrel.y - o.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    if (dist < squirrel.size + o.size * 0.7) {
+      squirrel.lives--;
+      obstacles.splice(i, 1);
+      soundHit();
+
+      if (squirrel.lives <= 0) {
+        endGame();
+        return;
+      }
+    }
+
+    if (o.y > H + 40) obstacles.splice(i, 1);
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle = "#6ab04c";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#5da341";
+
+  for (let y = 0; y < H; y += 60) {
+    ctx.fillRect(0, y, W, 30);
+  }
+
+  acorns.forEach(a => {
+    ctx.fillStyle = "#8b5a2b";
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, a.size / 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#5c3a1a";
+    ctx.fillRect(a.x - 6, a.y - 10, 12, 5);
+  });
+
+  obstacles.forEach(o => {
+    if (o.type === "cat") {
+      ctx.fillStyle = "#444";
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, o.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(o.x - 10, o.y - 6, 4, 4);
+      ctx.fillRect(o.x + 6, o.y - 6, 4, 4);
+    } else {
+      ctx.fillStyle = "#c0392b";
+      ctx.fillRect(o.x - o.size / 2, o.y - o.size / 2, o.size, o.size * 0.7);
+
+      ctx.fillStyle = "#222";
+      ctx.beginPath();
+      ctx.arc(o.x - 10, o.y + 14, 7, 0, Math.PI * 2);
+      ctx.arc(o.x + 10, o.y + 14, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  ctx.fillStyle = "#a0522d";
+  ctx.beginPath();
+  ctx.arc(squirrel.x, squirrel.y, squirrel.size / 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#8b4513";
+  ctx.beginPath();
+  ctx.arc(squirrel.x - 16, squirrel.y - 10, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#fff";
+  ctx.beginPath();
+  ctx.arc(squirrel.x + 6, squirrel.y - 4, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#000";
+  ctx.beginPath();
+  ctx.arc(squirrel.x + 7, squirrel.y - 4, 2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function endGame() {
+  gameRunning = false;
+
+  stash += runAcorns;
+  missions.earnTotal += runAcorns;
+
+  if (runAcorns > best) best = runAcorns;
+
+  localStorage.setItem("squirrelStash", stash);
+  localStorage.setItem("squirrelBest", best);
+
+  saveMissions();
+  soundGameOver();
+
+  document.getElementById("msgTitle").textContent = "Game Over";
